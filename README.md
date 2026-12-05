@@ -5,6 +5,8 @@
 *Bachelor's thesis* (B.Sc. IT-Systems Engineering), Hasso Plattner Institute, University of Potsdam. Submitted 2009-06-30. Supervised by [Jürgen Döllner](https://orcid.org/0000-0002-8981-8583) and [Jan Eric Kyprianidis](https://orcid.org/0000-0002-8837-2938). Written in German.
 Part of the bachelor's project *Nicht-photorealistisches Rendering von 3D-Stadtmodellen* (bp2008d1, winter term 2008/09 – summer term 2009).
 
+[![DOI: 10.5281/zenodo.24860120](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24860120-007ec6)](https://doi.org/10.5281/zenodo.24860120) · [PDF on Zenodo](https://zenodo.org/records/24860121/files/limberger2009-pencil-synthesis.pdf)
+
 > Diese Arbeit befasst sich mit der Erstellung von Bleistiftzeichnungen dreidimensionaler Modelle in Echtzeit und prüft die Anwendbarkeit auf virtuelle 3D-Stadtmodelle.
 > Bisherige Verfahren gehen kaum auf stilprägende subjektive Einflüsse der Zeichner ein.
 > So werden stilrelevante Maßnahmen wie weiche Schatten und Lichteinflüsse durch Umgebungsverdeckung häufig vernachlässigt.
