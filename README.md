@@ -2,7 +2,7 @@
 
 [Daniel Müller](https://orcid.org/0000-0002-9111-4809)
 
-*Bachelor's thesis* (B.Sc. IT-Systems Engineering), Hasso Plattner Institute, University of Potsdam. Submitted 2009-06-30. Supervised by [Jürgen Döllner](https://orcid.org/0000-0002-8981-8583) and Jan Eric Kyprianidis. Written in German.
+*Bachelor's thesis* (B.Sc. IT-Systems Engineering), Hasso Plattner Institute, University of Potsdam. Submitted 2009-06-30. Supervised by [Jürgen Döllner](https://orcid.org/0000-0002-8981-8583) and [Jan Eric Kyprianidis](https://orcid.org/0000-0002-8837-2938). Written in German.
 Part of the bachelor's project *Nicht-photorealistisches Rendering von 3D-Stadtmodellen* (bp2008d1, winter term 2008/09 – summer term 2009).
 
 > Diese Arbeit befasst sich mit der Erstellung von Bleistiftzeichnungen dreidimensionaler Modelle in Echtzeit und prüft die Anwendbarkeit auf virtuelle 3D-Stadtmodelle.
