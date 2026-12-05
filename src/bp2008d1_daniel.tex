@@ -1,0 +1,104 @@
+
+\newcommand{\mtitle}{Computergenerierte Bleistiftzeichnungen von 3D-Stadtmodellen}
+
+\newcommand{\msurname}{Daniel}
+\newcommand{\mname}{M\"uller}
+\newcommand{\mnameu}{Mueller}
+\newcommand{\mauthor}{\msurname\ \mname}
+
+\newcommand{\mdate}{30. Juni 2009}
+
+\newcommand{\minstitute}{Hasso-Plattner-Institut}
+
+
+\documentclass[runningheads]{llncs}
+\usepackage{verbatim} 
+
+\usepackage{listings}
+\lstset{basicstyle = \ttfamily\scriptsize, inputencoding = latin1}
+\usepackage{color}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amstext}
+
+\usepackage[labelfont = bf, textfont = it, small]{caption}
+\usepackage[font = scriptsize, textfont = md]{subfig}
+
+
+\usepackage[T1]{fontenc}	% important for umlaute
+\usepackage{lmodern}
+
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+
+\usepackage[sectionbib]{natbib}
+\setlength{\bibsep}{4pt plus 1pt minus 1pt}
+
+\usepackage{url} % für url-Referenzen in Quellen (bibtex)
+\usepackage{hyperref} % querverweise im inhaltsverzeichnis
+
+\usepackage{graphicx}
+\usepackage{wrapfig}
+
+
+\usepackage{prettyref}
+\newrefformat{apx}{Anhang~\ref{#1}}
+\newrefformat{sec}{Abschnitt~\ref{#1}}
+\newrefformat{subsec}{Abschnitt~\ref{#1}}
+\newrefformat{subsubsec}{Abschnitt~\ref{#1}}
+\newrefformat{fig}{Abbildung~\ref{#1}}
+\newrefformat{tab}{Tabelle~\ref{#1}}
+\newrefformat{equ}{Formel~\ref{#1}}
+
+
+\begin{document}
+
+\include{cover}
+
+
+
+\pagestyle{headings} % switches on printing of running heads
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+
+
+\title{\mtitle}
+\author{\mauthor}
+
+\titlerunning \toctitle
+\authorrunning \tocauthor
+
+\institute{}
+
+\maketitle % typeset the title of the contribution
+
+
+\input{paragraphs/abstract}
+
+\input{paragraphs/motivation}
+
+\input{paragraphs/relatedwork}
+
+\input{paragraphs/edgedetection}
+
+\input{paragraphs/tamgeneration}
+
+\input{paragraphs/shading}
+
+\input{paragraphs/citymodeluse}
+
+\input{paragraphs/futurework}
+
+
+\bibliography{references} { }
+\bibliographystyle{apalike2}
+
+\appendix
+
+\input{paragraphs/appendix}
+
+\input{sign}
+
+\end{document}

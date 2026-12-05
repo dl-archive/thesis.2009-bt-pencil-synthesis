@@ -1,0 +1,76 @@
+
+\definecolor{lightblue}{rgb}{0.17, 0.57, .69}
+\definecolor{darkgreen}{rgb}{0, .5, 0}
+
+\lstdefinelanguage{glsl}
+	{
+	morekeywords = { 
+		min, max, mix, floor, clamp, uniform, texture2D, in, out, abs, pow, sin, cos, dot, cross, length, textureSize2D, sampler2D, varying, return, const, for, if, true, false, sqrt },
+	sensitive = true,
+	keywordstyle = {\color{blue}},
+	morecomment = [l][\color{darkgreen}]{//},
+	morecomment = [s][\color{darkgreen}]{/*}{*/},
+	morecomment = [l][\color{lightblue}]{\#}
+}
+
+
+\lstset{
+	emph = 
+	{
+		void, int, float, bool, vec2, vec3, vec4, ivec2, ivec3, ivec4, bvec2, bvec3, bvec4, mat2, mat3, mat4
+	}
+	, emphstyle = \color{lightblue} }
+
+\lstset{tabsize = 4}
+
+
+\section{Weitere Beispiele}\label{apx:examples}
+
+\begin{figure}[!ht]
+\center
+\includegraphics[width=0.6\textwidth]{graphics/knot_sketch.png}
+\caption{Knoten von M. C. Escher als Bleistiftzeichnung - (3, 2)-\emph{torus knot}. }
+\label{fig:knot_sketch}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\subfloat[weiche Tonabstufung]{\label{fig:pencil_soft}\includegraphics[width=0.495\textwidth]{graphics/city_final.png}}%
+\hfill
+\subfloat[harte Schraffur]{\label{fig:pencil_hard}\includegraphics[width=0.495\textwidth]{graphics/city_final1.png}}%
+\caption{Vergleich: weiche Tonabstufung mit harter Schraffur.}
+\label{fig:pencil_kinds}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{graphics/mega1.png}%
+\caption{Bleistiftschraffur ohne Papierstruktur.}
+\label{fig:mega_pencil}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{graphics/tunnel.png}%
+\caption{Bleistiftzeichnung ohne Papierstruktur, mit weicher Tonabstufung und Tiefenfokussierung.}
+\label{fig:mega_pencil2}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{graphics/crayon_test.png}%
+\caption{Erster Versuch für Buntstiftkonturen.}
+\label{fig:mega_crayon}
+\end{figure}
+
+\clearpage
+
+\section{Pencil-Fragmentshader}\label{apx:pencilfrag}
+
+\lstset{language = glsl}
+\lstinputlisting{appendix/pencil.frag}
+
+\section{Curvature-Fragmentshader}\label{apx:curvaturefrag}
+
+\lstset{language = glsl}
+\lstinputlisting{appendix/curvature.frag}

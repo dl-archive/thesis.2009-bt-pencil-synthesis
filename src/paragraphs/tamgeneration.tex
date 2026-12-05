@@ -1,0 +1,68 @@
+
+\section{Erzeugung von Tonal-Art-Maps}\label{sec:tamgeneration}
+
+In diesem Abschnitt wird eine vereinfachte Technik zur Erzeugung von Bleistifttexturen vorgestellt. Wie in \prettyref{subsubsec:pencilshader} erwähnt, weisen Bleistifte bzw. Bleistiftzeichungen eine Reihe unterschiedlicher Eigenschaften auf. Farbe, Richtung und Dicke eines Linienzuges, die Beziehung zum Papiermaterial und dessen Oberflächenstruktur, Drehung, Auflagewinkel, Position der führenden Hand und diverse Effekte der Graphitüberlagerungen wurden in \citep{Sou99} ausgiebig untersucht, mathematisch beschrieben und teilweise simuliert. Eine Simulation all dieser Eigenschaften mit den Mitteln der Echtzeit-Computergrafik ist aus meiner Sicht nicht in absehbarer Zeit realisierbar. Ausgehend von \citep{Pra01, Web02, Lee06} zeige ich einen einfachen und schnellen Weg, Texturen in einem Vorbereitungsschritt, zur Laufzeit zu generieren. Die Texturen sollen helfen, unterschiedliche Intensitäten der Schraffur und Schattierung von Bleistiftzeichnungen abzubilden.
+%
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{graphics/strokes.png}
+\caption{Vier Aufnahmen von Strichen unterschiedlicher Stifte (oben), sowie Skalierungsbeispiele (unten). Stiftarten von oben beginnend: Aqua-Bunti, 3B Bleistift, Lyra-Color-Giant und HB Bleistift.}
+\label{fig:stroke_scans}
+\end{figure}
+%
+Realen Schraffuren angelehnt, sollten sich auch generierte Texturen aus Strichen zusammensetzen. Greift man, wie in den meisten Verfahren, nur auf einen einzigen Strich zurück, sollte dieser folgende Eigenschaften aufweisen:
+\begin{itemize}
+	\item keine prägnanten Merkmale, da sich diese bei hundertfachen Überlagerungen in wiederholt auftretenden Mustern widerspiegeln
+	\item geradliniger Verlauf
+	\item gleichmäßige Intensitätsverteilung
+	\item vergleichbare Start- und Endpunkte
+\end{itemize}
+Im Idealfall greift man auf eine große Menge ähnlicher Striche zurück. Sogenannte \emph{Brushes}, wie sie in modernen Bildbearbeitungs- und Zeichenprogrammen vordefiniert sind, könnte man automatisiert an zufälligen Liniensegmenten entlang führen und somit große Mengen an individuellen Strichen generieren. Bis auf \citep{Sou99} wurde stets auf analog oder digital von Hand erstellte Striche zurückgegriffen. So habe auch ich verschiedenste Striche auf Papier gezeichnet und diese hochauflösend eingescannt. Auf 512px$\times$32px skaliert und mit Alphakanal versehen, lässt sich bereits eine große Bandbreite an Einsatzgebieten (nicht nur Bleistift) ausmachen. 
+Wie auch in \citep{Doe03} sind Start und Ende für alle Linien so angepasst, dass eine dynamische Skalierung des Zwischensegments möglich ist (siehe \prettyref{fig:stroke_scans}). Für starke Verkleinerung ist diese Technik unzureichend. Um Skalierungen mit geringeren Strukturverlusten zu ermöglichen, können die Anforderungen erweitert werden, sodass jeder Strich aus mehreren Liniensegmenten besteht, welche, einzeln oder in Kombination mit anderen Segmenten, übergangslos mit Start- und Endpunkt verbunden werden können.
+
+Es gibt zwei Arten von Schattierungen: Zum einen Schraffuren wie z.B. Kreuzschraffuren (\prettyref{fig:crosshatching}) und zum anderen Gradationen, also übergangslose Tonabstufungen (\prettyref{fig:gradation}). Obgleich die einzelnen Schraffurschichten in beliebige Richtungen möglich sind, werden in der Computergrafik haupsächlich einfache Kreuzschraffuren verwendet. Schraffuren zeichnen sich durch wenige Überlappungen und gleichgroße Abstände aus. Die Intensität wird durch die Anzahl der Striche und die Größe ihrer Abstände zueinander genau definiert. Gradationen legen durch flächendeckende Überlagerung der Striche ihren Intensitätsgrad fest. Eine grobe Ausrichtung der Striche ist meist vorhanden. Um diesen Effekt zu erreichen, passt man bei der Texturerzeugung die Transparenz der Striche an. 
+
+\begin{figure}[t]
+\centering
+\subfloat[Kreuzschraffur]{\label{fig:crosshatching}\includegraphics[width=0.24\textwidth]{graphics/crosshatching.png}}%
+\hfill
+\subfloat[weiche Tonabstuffung]{\label{fig:gradation}\includegraphics[width=0.24\textwidth]{graphics/smoothgraded.png}}%
+\hfill
+\subfloat[naive Platzierung]{\label{fig:naiv_hatching}\includegraphics[width=0.24\textwidth]{graphics/crosshatching_placement.png}}%
+\hfill
+\subfloat[\cite{Pra01} Platzierung]{\label{fig:praun_hatching}\includegraphics[width=0.24\textwidth]{graphics/crosshatching_placement_praun.png}}%
+\caption{Generierte Bleistifttexturen im Vergleich. Die Qualität der Platzierung im Naiven Ansatz (c) unterscheidet sich nur gering von der durch (d).}
+\label{fig:hatchingtypes}
+\end{figure}
+
+\subsection{Positionierung von Strichen}\label{subsec:strokeplacing}
+
+Eine willkürliche Positionierung einzelner Striche verursacht oft eine ungleichmäßige Intensitätsverteilung und kann zu störenden Effekten bei der Texturierung führen, da hier meist nur mehrere Texturausschnitte ineinander verblendet werden. Die Positionierung muss gleichverteilt und trotzdem unregelmäßig, zufällig sein. Als naiven, ersten Ansatz habe ich die zu Beginn leere Fläche in, von der angestrebten Intensität und der Strichdicke abhängige, gleichgroße Streifen eingeteilt und anschließend jeden Abschnitt mit einem Strich gefüllt. In Richtung der zum Streifen parallelen Achse dient die gesamte Texturbreite zur zufälligen Positionierung. In orthogonaler Richtung nur die Dicke des Streifens - um Überschneidungen einzelner Striche bei Schraffuren zu vermeiden sollte nicht der komplette Bereich zur Positionierung genutzt werden. \cite{Pra01} schlagen dagegen vor, mehrere hundert Striche testweise zu platzieren und deren Auswirkung zu berwerten um anschießend den Strich, der eine zuvor festgelegte Intensität am besten annähert und zugleich den Gesamteindruck der Gleichverteilung am ehesten aufrecht erhält, auszuwählen. In beiden Fällen wird die Länge des Striches zufällig zwischen 30\% bis 100\% der Ausgangslänge variiert. Der Vorteil bei \citep{Pra01} ist, dass die Intensitätsunterteilung der gewünschten Texturen sehr genau bestimmbar ist. Die "`Best-Fitting-Stroke"' Lösung unterscheidet sich in den Resultaten überraschend gering mit denen meines naiven Vorschlags (siehe Vergleich in \prettyref{fig:naiv_hatching} und \prettyref{fig:praun_hatching}).
+
+Im Rahmen des Bundeswettbewerb für Informatik habe ich einen Algorithmus entworfen, der unter zuvor festgelegten Bedingungen, mit Hilfe diverser Annäherungen eine bestmögliche, zufällige Raumeinteilung vorschlägt (jedoch mit völlig anderem Anwendungsfall). Dessen vielversprechende Zweckentfremdung zur Texturerzeugung steht leider noch aus.
+%
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{graphics/tam_tilability}
+\caption{Tileability - zusätzliche, auf einem Raster der Texturgröße, platzierte Striche sorgen für eine Widerholbarkeit der Textur.}
+\label{fig:tam_tileable}
+\end{figure}
+
+\subsection{Intensitätsabstufungen}\label{subsec:tones}
+
+Zur Anzahl der Abstufungen gibt es stark voneinander abweichende Empfehlungen. \cite{Web02} schlagen 64 Texturen je Mipmap Ebene vor. Wie auch \cite{Lee06} finde ich eine Intensitätsabstufung in nur 6 Schritten ausreichen. Bei Gradation können alle Intensitäten durch jeweils zwei Texturen linear interpoliert werden. Bei Schraffuren sind so viel Abstufungen ohnehin nicht möglich, da sich der Platz für zusätzliche Linien schnell verringert. Zudem spart die Nutzung weniger Texturen enorm viel Speicherplatz. Bei der Ablage der generierten Texturen in einer 3D-Textur sollte darauf geachtet werden, das bei Schraffuren nicht auf interpolierte Werte zurückgegriffen wird\footnote{Dies lässt sich am einfachsten durch Nearest-Filtering in der Hardware erreichen.}.
+
+Bei der Untersuchung der von \cite{Sou99} beschriebenen, mehrdimensionalen, sich gegenseitig beeinflussenden  Überlagerungseigenschaften, fällt auf, dass diese, bei vielen sinnvollen Wertepaaren, ebenso durch lineare Funktionen approximiert werden können. Bei der Qualität aller bisher entstandenen Bleistift-Renderings lässt sich eine derart ausführliche und vergleichsweise umständliche Beschreibung kaum rechtfertigen. Generell ist zu beachten, dass bei mehrfachen Überlagern von Graphitstrichen, der Intensitätsanstieg, je nach Druck und Materialeigenschaften, meist abrupt abnimmt. Dem kann man beispielsweise durch entsprechende Blendingmodes gerecht werden.
+
+\emph{Tileablity} - also wiederholtes, übergangsloses Aneinanderlegen der selben Textur - der Strichtexturen kann durch einen simplen Trick gewährleistet werden. Bei der Platzierung eines Striches wird dieser einfach mehrfach, um die Texturbreite verschoben und somit ausserhalb der eigentlichen Textur, auf einem Raster, wie in \prettyref{fig:tam_tileable} beispielhaft dargestellt, positioniert. Je nach Verhältnis zwischen Textur- und Strichausdehnung müssen zusätzlich 8 (1-Ring), 24 (2-Ring) oder mehr Platzierungen vorgenommen werden.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{graphics/praun_tam.png}
+\caption{Tonal Art Map nach \citep{Pra01}. Striche eines Bildes befinden sich auch in allen intensiveren Bildern und allen niedriegeren Mipmapstufen. Abbildung ist \citep{Pra01} entnommen.}
+\label{fig:praun_tam}
+\end{figure}
+
+Um unterschiedlichen Ansätzen zur Texturierung gerecht zu werden, habe ich \citep{Pra01} entsprechend auch Mipmaps generiert, die kohärente Übergänge erlauben. Eine Menge von zueinander koherenten, zur Schattierung von Bleistiftrenderings verwendeten Bilder und deren zugehörigen Mipmaps wird als Tonal Art Map (TAM) bezeichnet. Für die Erzeugung der Bilder wird, wie in \prettyref{fig:praun_tam} zu erkennen ist, bei dem kleinsten Mipmap der höchsten Helligkeit begonnen. Alle darin enthaltenen Striche tauchen an gleicher Stelle in allen höheren Intensitätsstufen sowie allen kleineren Mipmapstufen wieder auf. Wichtig ist dabei, dass die Dicke der Striche vom \emph{level of detail} (LOD) unabhängig bleibt, sodass in der Texturierung die Strichstärken einheitlich sind. Vereinfachen lässt sich die Implementierung indem die Positionsbestimmung der Striche in einem von der Texturgröße unabhängigen Wertebereich (z.B. $\left[0;1\right]$) abläuft und erst zum Zeitpunkt der individuellen Platzierung in entsprechende Pixelkoordinaten umgerechnet wird.
+
+Neben Strichen können auch beliebige andere Formen verwenden werden \citep{Web02}. Zudem können TAMs, wie von \cite{Win94} beschrieben, LOD-spezifische Materialinformationen enthalten oder spezielle Details der Szenengeometrie kapseln - ähnlich wie in \citep{Doe03} könnten so beispielsweise Fassaden-Elemente wie Fenster besser in den gewünschten Stilen abgebildet werden.

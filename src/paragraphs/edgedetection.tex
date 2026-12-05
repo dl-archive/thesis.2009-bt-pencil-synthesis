@@ -1,0 +1,129 @@
+
+\section{Finden und Darstellen von Kanten}\label{sec:edgedetection}
+%
+\begin{figure}[t]
+\includegraphics[width=\textwidth]{graphics/crank15k_edges.png}
+\caption{Kurbelwelle als Konturzeichnung - Ergebnis des Pencil-Shader.}
+\label{fig:crank15k_edges}
+\end{figure}
+%
+Fast jede Zeichnung beginnt mit einer groben Skizze. Dabei werden Konturen skizziert, welche am stärksten wahrgenommen werden und die charakteristischen Züge der Szenenobjekte abbilden. Diese anfänglich eher groben Konturen werden während des Zeichnens fortlaufend verfeinert und bleiben bis zum Schluss Bestandteil des Bildes (siehe \prettyref{fig:crank15k_edges}). Bei anderen Stilen überlagern die Konturen meist die Schraffuren. Eine klare und deutliche Darstellung wichtiger Konturen der 3D-Szenengeometrie kann folglich die geometrischen Eigenschaften verstärken und somit die Wahrnehmung erleichtern.
+
+\subsection{Kantenklassifizierung}\label{subsec:edgeclassification}
+%
+\cite{Nie03a} zufolge weisen dreidimensionale Objekte, welche durch polygonale 3D Geometrien angenähert sind, folgende grundlegende Kantentypen auf:
+%
+\begin{itemize}
+	\item \textbf{Umrisskanten} oder auch Silhouettenkanten sind Kanten zweier einander angrenzender Dreiecke, wobei das eine zur Kamera (\emph{front-facing}) und das andere in Kamerablickrichtung (\emph{back-facing}) orientiert ist.
+	\item \textbf{Randkanten} sind Kanten eines einzelnen Dreiecks.
+	\item \textbf{Faltenkanten} sind Kanten zwischen einander angrenzender, zur Kamera orientierter Dreiecke.
+\end{itemize}
+%
+Neben diesen haben \cite{DeC04} mit \emph{suggestive contours} ein weiteren Kantentypus beschrieben. Derartige Kanten entstehen an starken Oberflächenkrümmungen. Da die Berechnung dieser Krümmungen, wie beispielhaft in \prettyref{sec:shading} beschrieben, sehr aufwendig und nur bedingt echtzeitfähig ist, werden diese im Folgenden nicht weiter betrachtet.
+
+\subsection{Kantenfindung}\label{subsec:edgedetection}
+%
+Kanten durch Drahtgitter darzustellen ist unzureichend, da keine visuelle Unterscheidung zwischen wirklichen Kanten und Dreiecksgrenzen möglich ist. Sie kann sogar die Wahrnehmung erschweren. Zur Zeit existieren verschiedene Ansätze die entweder im Objektraum \citep{Buc00, Her00}, im Bildraum \citep{Nie03a,Mit02} oder in Beiden charakteristische Kanten der 3D-Geometrie aufspüren und verstärken. Objektraumbasierte Algorithmen iterieren über polygonale Kanten oder gleichwertigen geometrischen Annäherungen und erzeugen sichtbare Kanten durch gerenderte Geometrie. Hybride Lösungen greifen auf ähnliche Daten zurück, erzeugen die Kanten jedoch erst im Bildraum oder verbessern bestimmte Darstellungseigenschaften. Für eine ausführliche Beschreibung sei auf \citep{Ise03} verwiesen.
+Da alle Kantentypen nach \citep{Nie03a} auch im Bildraum auftreten, habe ich unter Berücksichtigung von \citep{Sou99, Lov02, Nie03a, Nie04, Lee06} einen Fragment-Shader erstellt, der Konturen findet und für deren Darstellung verschiedene Zeichentechniken nachahmt - dazu mehr in \prettyref{subsubsec:pencilshader}.
+
+Bildbasierte Algorithmen nutzen Unstetigkeiten in G-Buffern \citep{Sai90} welche während der Rasterisierung entstehen und extrahieren diese mit bildverarbeitenden Methoden. Somit können diese Verfahren leicht in Shadern auf die GPU ausgelagert werden und sind normalerweise um Größeneinheiten schneller als Methoden im Objektraum. Des Weiteren verhalten sie sich relativ robust gegenüber Geometriefehlern und sind unabhängig von der Komplexität der Szene. Nachteile sind zum einen, fehlende analytische Kantenbeschreibungen - es kann folglich keine weiter Kantenprozessierung, wie beispielsweise in \citep{Doe03} vorgenommen werden - und zum anderen, je nach Kernel und Auflösung des Buffers, entstehenden Treppeneffekte (Aliasing) bei der Darstellung (\prettyref{fig:aliasing}). Des Weiteren müssen die gefundenen Kanten keine deutlich erkennbaren Start- bzw. Endpunkte aufweisen und können in Intensität und Dicke nur sehr eingeschränkt angepasst werden.
+
+\subsubsection{G-Buffer und ihre Eigenschaften:}\label{subsubsec:edgebuffers}
+%
+Ein nahe liegender Weg Linien zu finden ist die Kantendetektion im Farb-Buffer. Dabei sollte darauf geachtet werden, dass eine aussagekräftige Farbgebung durch z.B. Texturen vorhanden ist und das Beleuchtung und Schattierung noch nicht angewandt wurden. Darin gefundene Kanten sind unabhängig von der Geometrie und können bei richtiger Verwendung zusätzliche, nicht ausmodellierte Details darstellen.
+
+Den Tiefen- oder auch Z-Buffer genannten G-Buffer zu verwenden, wurde erstmals von \cite{Sai90} vorgeschlagen. Dieser ermöglicht das Auffinden von $\textmd{C}^{0}$-Unstetigkeiten in der Geometrie und liefert ausschließlich Objektkanten (vor allem Silhouetten). Die Z-Werte sollten dazu linearisiert sein. Der Geometrie-Buffer bildet, ähnlich dem Z-Buffer, die interpolierten Koordinaten der Geometrie z.B. in den RGB-Farbkanälen ab. Dabei kann zwischen Sichtraum (\emph{Eyespace}) und Objektraum gewählt werden. Die Unstetigkeitsstellen unterscheiden sich aufgrund der gleichartigen Geometrieinformationen einander nicht, was dazu führt, dass Geometrie-Buffer für Kantendetektion kaum verwendet werden. 
+
+\cite{Her00} haben die Idee des Tiefen-Buffers weitergeführt, indem sie die interpolierten Geometrie-Normalen in die einzelnen Farbkanälen kodierten, um auch $\textmd{C}^{1}$-Unstetigkeiten (somit auch Faltenkanten) abzubilden. Sehr nützlich können hier mit Normalmaps texturierte Geometrien sein - bisher hat davon, unverständlicher Weise, noch keiner Gebrauch gemacht. Da der Tiefen-Buffer nur einen Farbkanal belegt, bietet es sich an, diesen im vierten Farbkanal (Alpha) abzubilden. So kann man in nur einer RGBA-Textur Normalen und Tiefen speichern und benötigt folglich weniger Speicher und, viel wichtiger, nur die Hälfte an Texturzugriffen. Bei weitläufigeren Szenen ist auch dieser Ansatz unzureichend. Die Tiefenunterschiede können nicht mehr korrekt verarbeitet werden, da bei großen Tiefensprüngen entweder keine Kanten für relativ dicht beieinander liegenden Objekten gefunden werden können oder die großen Tiefensprünge zu sehr harten Kanten und somit starken Treppenbildung führen. Hier bietet es sich an, den einzelnen Objekten der Szene, eindeutig eine ID zuzuordnen und diese als Farbe in den Buffer zu kodieren. Obwohl im ID-Buffer aus jedem Farbsprung, unabhängig von dessen Stärke, eine harte Kante höchster Intensität entstehen muss, kann die Verwendung zur Kantenergänzung z.B. in 3D-Stadtmodellen hilfreich sein (siehe \prettyref{sec:citymodeluse}). 
+
+Bei Verwendung von Schatten-Buffern, kann man die Informationen - sofern es ein harter Schatten ist (z.B. Stencil-Shadow) - direkt im Normalen-Buffer abbilden, indem man an schattierten Pixeln die Normale invertiert \citep{Mit02}. Der Nutzen dieses Buffers zur Kantendetektion ist fragwürdig und im Bereich der Bleistiftzeichnungen kaum zu gebrauchen. Zumal man mittlerweile auch im Echtzeitbereich auf weiche Schattierungen zurückgreift um harte, unglaubwürdige Schattenkanten zu vermeiden. \prettyref{fig:gbuffertypes} zeigt häufig verwendete G-Buffer.
+%
+\begin{figure}[t]
+\centering
+\subfloat[Depth-Buffer]{\label{fig:depthbuffer}\includegraphics[width=0.24\textwidth]{graphics/depthbuffer.png}}%
+\hfill
+\subfloat[Geometry-Buffer]{\label{fig:geometrybuffer}\includegraphics[width=0.24\textwidth]{graphics/geometrybuffer.png}}%
+\hfill
+\subfloat[Normal-Buffer]{\label{fig:normalbuffer}\includegraphics[width=0.24\textwidth]{graphics/normalbuffer.png}}%
+\hfill
+\subfloat[ID-Buffer]{\label{fig:idbuffer}\includegraphics[width=0.24\textwidth]{graphics/idbuffer.png}}%
+\caption{Je nach Art, Inhalt und Format der Buffer müssen Unstetigkeiten unterschiedlich stark gewichtet werden.}
+\label{fig:gbuffertypes}
+\end{figure}
+
+\subsubsection{Kantendetektoren:}\label{subsubsec:edgedetectors}
+%
+\cite{Nie03a} berechnen die Stärke $I_{N}$ der Unstetigkeit eines Pixel im Normalen-Buffer mit
+\begin{equation}\label{equ:in}
+I_{N}=\frac{1}{2}\left(\vec{a}\cdot\vec{h} + \vec{c}\cdot\vec{f} \right),
+\end{equation}
+wobei $\left\{\vec{a},\ \vec{h}\right\}$ und $\left\{\vec{c},\ \vec{f}\right\}$ die bezüglich des Pixel diagonalen, sich jeweils gegenüberliegenden Normalen sind. Für die Intensität $I_{Z}$ der Tiefenunstetigkeiten werden zwei unterschiedliche Funktionen vorgeschlagen:
+%
+\begin{equation}\label{equ:iz1}
+I_\mathit{Z1} = \bigg(1-\frac{|\vec{a}-\vec{h}|}{2}\bigg)^{2}\cdot\bigg(1-\frac{|\vec{c}-\vec{f}|}{2}\bigg)^{2}
+\end{equation}
+\begin{equation}\label{equ:iz2}
+\begin{split}
+I_\mathit{Z2} = & \frac{1}{8}\big(|\vec{a}-\vec{x}|+|\vec{c}-\vec{x}|+|\vec{f}-\vec{x}|+|\vec{h}-\vec{x}|\big)\\
+			 + & \frac{1}{4}\big(|\vec{b}-\vec{x}|+|\vec{d}-\vec{x}|+|\vec{e}-\vec{x}|+|\vec{g}-\vec{x}|\big)
+\end{split}
+\end{equation}
+%
+\prettyref{equ:iz1} bezieht sich wie auch \prettyref{equ:in} nur auf die vier, diagonal am Pixel anliegenden Punkte. \prettyref{equ:iz2} entspricht Sobel's Gradienten eines Pixel $\vec{x}$, welcher alle umliegenden Punkte  berücksichtigt, und wird von \cite{Sai90} empfohlen. Der Behauptung, $I_\mathit{Z1}$ führe zu besseren Ergebnissen bzw. geringerem Aliasing muss ich widersprechen. Beide Kanten weisen zum Teil starke Aliasing Artefakte auf. $I_\mathit{Z1}$ verstärkt lediglich die Randpixel der Kanten, was im Eindruck zu einer breiteren Kontur führt - jedoch nicht zu einer Glatteren. Des Weiteren führt die stärkere Gewichtung bereits kleiner Unstetigkeiten zu leichten Intensitätsverläufen (bzw. sehr hellen, breiten Kanten). Der G-Buffer sollte für optimale Ergebnisse die normalisierten Objektnormalen sowie die linearisierten Tiefenwerte im RGBA32F-Format enthalten. Wendet man vor der Kantendetektion einen einfachen Sharpen-Kernel mit den Faktor $\approx-0.1$ auf den Normalen-Tiefen-Buffer an, erhält man weichere, gleichzeitig aber auch stärkere Konturen (\prettyref{fig:aliasing}).
+%
+\begin{figure}
+\centering
+\subfloat[Überblick]{\label{fig:aliasing_overview}\includegraphics[width=0.24\textwidth]{graphics/aliasing_overview.png}}%
+\hfill
+\subfloat[$I_\mathit{Z2}$]{\label{fig:aliasing_iz1}\includegraphics[width=0.24\textwidth]{graphics/aliasing_iz2.png}}%
+\hfill
+\subfloat[$I_\mathit{Z1}$]{\label{fig:aliasing_iz2}\includegraphics[width=0.24\textwidth]{graphics/aliasing_iz1.png}}%
+\hfill
+\subfloat[$I_\mathit{Z2_\mathit{blurred}}$]{\label{fig:aliasing_iz2sharpened}\includegraphics[width=0.24\textwidth]{graphics/aliasing_iz2sharpened.png}}
+\caption{Vergleich der zwei Ansätze (b) und (c) zur Berechnung von Un\-stetig\-keits-In\-ten\-si\-tä\-ten.}
+\label{fig:aliasing}
+\end{figure}
+
+\subsection{Kantendarstellung in Bleistiftzeichnungen}\label{subsec:edgerendering}
+%
+\cite{Lov02} stellen fest, dass beim Zeichnen einer Kontur mehrmals angesetzt wird und es somit zu einer feinen Überlagerung mehrerer Konturen kommt. Die Nachahmung dieses Phänomens erhöht die Qualität einer generierten Bleistiftzeichnung enorm. Zudem lässt sich diese Idee um zusätzliche, noch gröbere und hellere Konturen erweitern, was wie anfänglich erwähnt, der natürlichen Abfolge beim Zeichnen entspricht. Eine Umsetzung in Echtzeit wurde erstmalig von \cite{Lee06} vorgenommen. Diese habe ich für aktuelle Shader (GLSL 1.20 - Shadermodel 4) stark optimiert und erweitert. Für den vollständigen Pencil-Shader sei auf \prettyref{apx:pencilfrag} verwiesen.
+
+\subsubsection{Pencil-Shader:}\label{subsubsec:pencilshader} 
+%
+Für die Überlagerung mehrerer Konturen, benötigt man voneinander verschiedene Konturen. Die einfachste Möglichkeit ist die aktuell zu verarbeitende Texturkoordinate in jedem Durchlauf durch eine wellenartige Transformation (Verwackelung) zu variieren:
+\begin{equation}\label{equ:uoffset_varying}
+u=u+\lambda\cdot\mathrm{sin}\big(P(\omega_\mathit{min}, \omega_\mathit{max})\cdot\sigma_{y} + P(0, 2\pi)\big)-P(-1,+1)
+\end{equation}
+und
+\begin{equation}\label{equ:voffset_varying}
+v=v+\lambda \cdot\mathrm{cos}\big(P(\omega_\mathit{min}, \omega_\mathit{max})\cdot\sigma_{x} + P(0, 2\pi)\big)-P(-1,+1)
+\end{equation}
+mit den ursprünglichen Texturkoordinaten $u$ und $v$, $\lambda$ als frei wählbare Amplitude, minimaler bzw. maximaler Wellenlänge $\omega$ der Abweichung, $P(\mathit{min},\mathit{max})$ als Funktion, welche einen zufälligen Wert zwischen $\mathit{min}$ und $\mathit{max}$ liefert, sowie die normalisierte Texturkoordinate $\sigma$. Die Intensität $I$ ergibt sich schließlich aus $I_\mathit{N}\cdot(1-I_\mathit{Z2})$. Hier ist darauf zu achten, dass - unter Verwendung von $I_\mathit{N}$ - der Buffer flächendeckend eine Normale zurück gibt, da sonst an den Rändern der Geometrie keine Unstetigkeiten auftreten und die Kanten folglich nicht darüber hinausgehen. In den meisten Fällen hilft eine grob tesselierte, invertierte Hüllsphere oder nochmaliges normalisieren der gelesenen Normalen. Damit die gröberen, stärker verwackelten Konturen geringfügig "`älter"' wirken, werden diese mit Hilfe einer im Shader gebleichten Intensitätstextur (z.B. normalisierter und wiederholbarer Perlin Cloud Noise) verblendet\footnote{Screen-Blending - siehe \citep{Iso08}}. Anschließend werden die groben mit den feinen Konturen verblendet\footnote{Darken-Blending - siehe \citep{Iso08}}. Da die Konturen in ihrer Gruppe jeweils anteilig summiert werden, wird mit zunehmender Anzahl, einander überlagernder Konturen, die finale Kontur immer weicher. Dies führt schon bei wenigen Überlagerungen $\geq3$ zu geringeren Treppeneffekten. Je nach Amplitude führen $6$ und mehr Überlagerungen zu sehr weichen und breiten Konturen, was je nach Zeichentechnik gewünscht bzw. unerwünscht sein kann. Für die Generierung der Zufallswerte diente eine eindimensionale RGBA-Textur mit zufälligen Werten in allen Kanälen. Bei der Wahl einer geeigneten Breite reichen schon sehr kleine Texturen aus. Wählt man als Breite ein Primzahl (ich habe meist 1021 verwendet), wiederholen sich die Zufallswerte bei regelmäßigen Offsets nicht.
+%
+Folgende Vorteile ergeben sich im Vergleich zu \citep{Lee06} und \citep{Nie03a} durch meine Implementierung:
+\begin{itemize}
+	\item zur Laufzeit einstellbare Anzahl an jeweiligen Überlagerungen - Begrenzung nur durch Hardware
+	\item bessere Auflösung, da die Konturen zur Überlagerung nicht verkleinert gerendert werden müssen
+	\item schnellere Kantendetektion, da aufgrund des kombinierten G-Buffers weniger Texturzugriffe nötig sind
+	\item höhere Gesamtperformance, da nur zwei Passes notwendig sind (Rendern und Verarbeiten des Buffers)
+	\item höhere Anpassungsfähigkeit an verschiedene Zeichentechniken (konfigurierbare Wellenlängen, Amplituden, ...)
+	\item wesentlich weniger Grafikkarten- und Arbeitsspeicher, da nur ein Buffer benötigt wird.
+\end{itemize}
+
+Von den in \citep{Sou99} aufgeführten, physikalisch sowie technisch begründeten Eigenschaften, bildet meine Implementierung trotz allem nur einen Bruchteil ab. Zur weiteren Optimierung können die Texturzugriffe bei der Kantenfindung gepuffert (\emph{cachen}) werden. Um die Verständlichkeit des Shader zu vereinfachen, habe ich in der im \prettyref{apx:pencilfrag} abgebildeten Implementierung darauf verzichtet.
+
+\subsubsection{Vortäuschen von Papier- und Bleistift-Strukturen:}\label{subsubsec:fakedstructure} 
+%
+\begin{figure}[t]
+\includegraphics[width=\textwidth]{graphics/contour_pipeline}
+\caption{Ablauf und Ressourcen Skizze der Konturdetektion und -darstellung mit groben Merkmalen einer Bleistiftzeichnung. Die groben Umrisse im Hintergrund sind hier zur besseren Sichtbarkeit unnatürlich groß gewählt.}
+\label{fig:contour_pipeline}
+\end{figure}
+%
+Die entstandenen Konturen können nun mit einer generierten Bleistiftschraffur verblendet werden\footnote{Generierung von TAMs siehe \prettyref{sec:tamgeneration}}. Anschließend werden diese auf fotografierte oder auch generierte (z.B. sehr feiner Perlin Noise) Papierstrukturen geblendet und in der Intensität beeinflusst. Dazu errechne ich aus der Papiertextur eine Normalmap und verstärke abhängig vom jeweiligen Winkel zur Bildschirmnormalen die Konturen. Somit entsteht der Eindruck eines unregelmäßigen Graphitabriebs des Bleistifts an der Papieroberfläche, ähnlich wie in \citep{Lee06} vorgeschlagen (\prettyref{fig:crank15k_withpaper}) . Diese Schritte können in einem einzigen weiteren Pass integriert werden. Bei der Bewegung im virtuellen 3D-Raum führen statische, zweidimensionale Papierstrukturen zu "`Shower-Door"'-Effekten. Hier haben wir (Stephan Richter und Ich) verschiedene Ansätze experimentell ausprobiert und vielversprechende Ergebnisse erhalten. Auf diese wird im Rahmen dieser Arbeit allerdings nicht eingegangen. Eine Übersicht über den beschrieben Ablauf ist in \prettyref{fig:contour_pipeline} aufgeführt.
+%
+\begin{figure}[ht]
+\includegraphics[width=\textwidth]{graphics/crank15k_edgesfinal.png}
+\caption{Kurbelwelle als Konturzeichnung mit Bleistifttextur, Papierstruktur und Papierhintergrund.}
+\label{fig:crank15k_withpaper}
+\end{figure}

@@ -1,0 +1,16 @@
+
+\section{Bisherige Verfahren}\label{sec:relatedwork}
+
+\cite{Sou99} haben ein sehr umfangreiches Framework zur Simulation verschiedener Komponenten einer Bleistiftzeichnung entwickelt. Modelliert wurde neben dem Bleistift auch Papier und Radiergummi. Die entstandenen Modelle decken alle ersichtlichen und wichtigen Effekte beim Zeichnen ab. So wird beim Bleistift neben der Härte z.B. auch der Abrieb, die Fingerpositionen des Zeichners, die Bewegungsrichtung bzw. Abriebrichtung beim Zeichnen oder der Winkel zum Papier simuliert. Alle Eigenschaften wurden mathematisch beschrieben und durch verschiedenste Wertepaare erfasst. Durch umfangreiche Tabellen wurden wiederum die Abhängigkeiten zwischen diesen Werten genauer beschrieben.
+Die Implementierung ist nicht auf Echtzeit ausgelegt.
+
+\cite{Lak00} haben ein interessantes Konzept vorgestellt, bei dem sie die Intensität der schattierten Abbildung mittels projizierter Texturen annäherten. Dabei wurde die Szene von verschiedenen Seiten mittels unterschiedlich intensiver Schraffuren bzw. Kreuzschraffuren bestrahlt. Dies war im Vergleich zu allen bis dahin vorgestellten Verfahren echtzeitfähig.
+
+Zwei Jahre zuvor, haben \cite{Sal97} einen bildbasierten Ansatz vorgestellt. Hierbei wurde erstmals die Ausrichtung der Schraffur berücksichtigt. Das entstandene Framework ermöglichte es die Richtungen manuell auf dem Bild zu definieren. Der Benutzer markierte dazu verschiedene Zonen im Ausgangsbild und versah diese mit einem zweidimensionalen Richtungsvektor. Die Schraffuren wurden dann entsprechend der Intensität ihrer einzelnen Pixel und deren Krümmungsumgebung angelegt. Auch dieses Verfahren war zum damaligen Zeitpunkt nicht echtzeitfähig.
+
+Mit "`Real-Time Hatching"' haben \cite{Pra01} eine richtungsweisende Arbeit präsentiert. Erstmals werden Schraffuren und Krümmungsbeschreibungen mit echtzeitfähigem Rendering vereint.
+Auch die diesbezüglich eingeführte Erzeugung und Verwendung von "`Tonal Art Maps"' (TAM), wie in \prettyref{sec:tamgeneration} ausführlich beschrieben, findet in vielen heutigen Ansätzen Anwendung. Die Abbildung von TAMs in 3D-Texturen wurde in \citep{Web02} vorgeschlagen.
+
+Neben den genannten Arbeiten existieren weitere Versuche die Erfahrungen aus der Bildverarbeitung direkt auf dreidimensionale Szenen anzuwenden. In meinen Recherchen ist mir jedoch keine Anwendung aufgefallen, in der die Ergebnisse sinnvoll zu verwerten gewesen wären. Das größte und häufigste Problem ist dabei eine hohe Kohärenz aufeinander folgender Bilder zu erreichen (\emph{frame to frame coherence}).
+
+Die in dieser Arbeit vorgestellte Echtzeit Visualisierung von Schraffuren, Kon\-turen und Papierstrukturen basiert in der Idee auf \citep{Lee06}.

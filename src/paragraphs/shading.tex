@@ -1,0 +1,60 @@
+
+\section{Schraffur und Schattierung}\label{sec:shading}
+%
+\begin{figure}[t]
+\includegraphics[width=\textwidth]{graphics/olaf_final.png}
+\caption{Schraffierter Olaf mit Konturen, Schatten, Phong-Beleuchtung und Papierabrieb.}
+\label{fig:olaf_final}
+\end{figure}
+%
+In Bleistiftzeichnungen wird üblicherweise in eine formbildende bzw. formbetonende Richtung schattiert. Diese Richtung ist gezielt durch den Zeichner gewählt und reflektiert die Oberflächenform des gezeichneten Objekts. Es lässt sich beobachten, dass die Linien häufig abgeschwächt gekrümmt sind, die Oberflächenkrümmung somit nur angedeutet ist. Sehr kleine Details werden gar ausschließlich durch die Intensität erfasst. Im zeitlichen Ablauf des Zeichnens erfolgen die Schraffuren eher in Bereichen, die bereits durch grobe Konturen definiert wurden. Diese werden meist überzeichnet und anschließend durch Präzisere ersetzt oder durch stärkere Schraffuren oder indirekten Kanten - durch Ausnutzung des als \emph{Closure} \citep{Eis94} bekannten Effekt der Wahrnehmung - verstärkt.
+
+Zur Schraffierung, also Texturierung der Szenengeometrie wird also eine flächendeckende Richtungsvorgabe benötigt. In früheren Echtzeit-Renderings wurden diese entweder vernachlässigt \cite{Lak00} oder nachträglich, manuell beschrieben \cite{Sal97}. Neuere Verfahren versuchen diese automatisiert, entweder im Voraus aus den Geometriedefinitionen abzuleiten oder zur Laufzeit dem Bildraum zu entnehmen. In beiden Fällen wird die Richtung aus den lokalen Krümmungsverhalten der Geometrie geschlussfolgert. Krümmung ist ein Maß für die Richtungsänderung pro Längeneinheit oder anders: Die Krümmung an einem Punkt ist der Kehrwert des Radius einer Kugel die die Geometrie lokal am besten annähert. Es gibt eine Vielzahl von Möglichkeiten die Krümmung zu beschreiben. Evolute Flächen (\emph{focal surfaces} in \citep{YuY07}) oder die 2. Ableitung seien als klassische Ansätze erwähnt. Krümmungsbeschreibungen werden weitestgehend mit \emph{Principal Direction Fields} (\emph{PDF}) bezeichnet, welche die Richtung der geringsten und die der stärksten Krümmung durch zweidimensionale Vektoren auf der Oberfläche angeben.
+
+Um Vor- und Nachteile zwischen Vorberechnungen im Objektraum und echtzeitfähigen bildbasierten Annäherungen auszumachen, habe ich je einen aktuellen Vertreter ausgewählt und umgesetzt.
+
+\subsection{Kurvenapproximation im Objektraum}\label{subsec:objectpdf}
+%
+Für die Vorberechnung der \emph{PDF} an der Geometrie habe ich die in \cite{Pie03} vorgestellte Methode implementiert. Nach Erzeugen einer entsprechenden Halbkantenstruktur - durch einen osg::Visitor, welcher alle Geometrien einer Node zusammenfasst und über ihre zugehörigen Dreiecke die Halbkantenstruktur aufbaut - wird für jeden Punkt die "`geodesischen Scheibe"' mit konstanten Radius ermittelt und dessen durchschnittlicher Tensor errechnet. Mit diesem lassen sich die Eigenvektoren und -werte bestimmen, welche anschließend mit ihrer Umgebung geglättet und als Multitextur-Koordinaten oder Vertex-Attribute an den Shader übermittelt werden. \emph{Geodesic disc} eines Punktes, meint alle Vertices, welche innerhalb eines Radius liegen und der selben Oberfläche angehören. Die Punkte müssen also nahtlos über dazwischen befindliche Kanten erreichbar sein. Um charakteristische Kantenzüge der Geometrie zu erhalten können Punkte (ähnlich wie bei Smartedges) verworfen werden, sofern der Winkel zwischen den beiden Kanten einen Schwellwert überschreitet. Der Tensor $\Im(v)$ eines Vertex $v$ berechnet sich dann über die folgende Formel:%
+%
+\begin{equation}\label{equ:tensor}
+\Im(v)=\frac{1}{|B|}\sum_{\mathrm{edges}\ e}{\beta(e)\cdot|e\cap B|\cdot\bar{e}\cdot\bar{e}^{T}} 
+\end{equation}
+%
+\begin{figure}[t]
+\center
+\includegraphics[width=0.68\textwidth]{graphics/curvature.png}
+\caption{Skizze zu \prettyref{equ:tensor}. \citep{Pie03} entnommen.}
+\label{fig:curvature_info}
+\end{figure}
+%
+Dabei ist $|B|$ der Flächeninhalt um $v$, $\beta(e)$ der Winkel zwischen den Normalen der beiden, an dieser Kante anliegenden Dreiecke, $|e\cap B|$ die Länge der Kante innerhalb der Fläche $B$ und $\bar{e}$ der normalisierte Kantenvektor zu $e$. Die Krümmungsvektoren der \emph{PDF} ergeben sich schließlich aus den Eigenvektoren des geglätteten Tensors (\prettyref{fig:curvature_info}). Die Berechnung der Eigenwerte und -vektoren erfolgt unter Verwendung der Integrated Performance Primitive Bibliothek von Intel \citep{Ipp08}.
+
+\subsection{Kurvenapproximation im Bildraum}\label{subsec:fragpdf}
+%
+Für eine echtzeitfähige Approximation des \emph{PDF} im Bildraum habe ich das kürzlich von \cite{YuY07} bzw. \cite{Kim08} vorgestellte Verfahren implementiert. Dabei werden, basierend auf den Werte im Normal- und Geometrie-Buffer, die Oberflächen Normalen als Normalenstrahlen parametrisiert. An jedem Punkt $P$ der Geometrie wird der dazugehörige Strahl so transformiert, dass er der Normalen (in $z$-Richtung) der Tangentialebene ($z=0$ Ebene) entspricht - also im Punkt $[0,0,0]$ nach $[0,0,1]$ ausgerichtet ist. Dies geschieht durch eine einfache Transformation $\vec{M_{P}}$ eines Liniensegments. Anschließend werden zwei angrenzende Normalen - dabei wird weder in \citep{YuY07} noch in \citep{Kim08} beschrieben, welche der acht angrenzenden gewählt wurden - relativ zur aktuellen $z=0$ Ebene ausgedrückt, also ebenfalls mit $\vec{M_{P}}$ transformiert. Stellt man sich weiterhin eine $z=1$ Ebene vor, lassen sich die beiden Vektoren durch die Schnittpunkte $[u,v,0]$ und $[s,t,1]$ mit den zwei Ebenen durch $[\sigma,\tau,u,v]$ mit $\sigma=s-u$ und $\tau=t-v$ parametrisieren.
+
+\cite{YuY07} haben gezeigt, dass dicht bei einander liegende, derart parametrisierte Normalenstrahlen in zwei "`Schlitzen"' fokussieren, deren Ausrichtung der minimalen und maximalen Krümmungsrichtung entsprechen. Die Berechnung dieser Ausrichtung ist recht umfangreich, weshalb für weitere Informationen hier auf \citep{Kim08} sowie den Shadercode in \prettyref{apx:curvaturefrag} verwiesen sei.
+
+\subsection{Vor- und Nachteile der Approximationen}\label{subsec:pdf_procons}
+%
+Die Berechnung der Oberflächen-Krümmungsbeschreibung aus dem Objektraum heraus bietet den Vorteil, dass sie nur einmal pro Szenengeometrie berechnet werden muss, was je nach Geometrie sehr lange dauern kann. Im Vergleich zur Bildraum-Variante ist sie zudem stabiler aufgrund ihrer Berechnungsgenauigkeit und lässt sich besser glätten (\prettyref{fig:olafcurve_geom}). Zu den Nachteilen gehören zum einen, dass eine geeignete Struktur zur Iteration der Geometrieoberfläche vorhanden sein muss - in diesem Fall hatte ich die Halbkantenstruktur (\prettyref{fig:olafhalfedged}) gewählt, welche jedoch ungenügend stabil für fehlerhafte Geometrien ist - und zum anderen bietet sie wie auch die bildbasierte Berechnung keine akzeptablen Vorschläge zur Bestimmung der Krümmung an Nabelpunkten und planaren Flächenstücken.
+
+Die Approximation im Bildraum ist trotz ihrer mathematisch komplexeren Überlegungen relativ einfach zu implementieren. Es werden Normal-, Geometrie- sowie Tiefen-Buffer benötigt und die Berechnung ist in Echtzeit möglich. Zudem ist sie, da bildbasiert, unabhängig von der Szenenkomplexität und weniger problematisch an Nabelpunkten. Der einzige Nachteil ist die geringe Genauigkeit der Berechnung, da sie von sehr kleinen, teils nicht abbildbaren Unterschieden in der Fließkommadarstellung abhängt. Als Folge wird die Tesselierung der Geometrie, unabhängig von den Normalenglättung, schnell sichtbar (\prettyref{fig:olafcurve_frag}).
+%
+\begin{figure}[t]
+\centering
+\subfloat[Halbkantenstruktur]{\label{fig:olafhalfedged}\includegraphics[width=0.3233\textwidth]{graphics/olafhalfedged.png}}%
+\hfill
+\subfloat[Objektraum Ansatz]{\label{fig:olafcurve_geom}\includegraphics[width=0.3233\textwidth]{graphics/olafcurve_geom.png}}%
+\hfill
+\subfloat[Bildraum Ansatz]{\label{fig:olafcurve_frag}\includegraphics[width=0.3233\textwidth]{graphics/olafcurve_frag.png}}%
+\caption{Ein direkter Vergleich darf Aufgrund der unterschiedlichen Farbbedeutungen in (b) und (c) nicht vorgenommen werden.}
+\label{fig:olaf_curvatures}
+\end{figure}
+
+\subsection{Texturierung}\label{subsec:texturing}
+%
+Von allen, mir bekannten Ansätzen zur Texturierung, habe ich den jüngst von \cite{Kim08} vorgestellten verfolgt. Dabei wird im Fragmentshader der Winkel $\theta\in[0,\pi]$ zur Orientierung der Bleistifttextur dem \emph{PDF} entnommen und zu $\theta_{k}$ quantisiert (mit $k$ als Anzahl der Unterteilungen). Die Texturkoordinate wird nun um $\theta_{k}$ rotiert und der entsprechende Farbwert aus der Bleistifttextur gelesen. Um harte Kanten an den Winkelübergängen zu verringern, werden zwei weitere Farbwerte an den um $\theta_{k-1}$ und $\theta_{k+1}$ rotierten Texturkoordinaten entnommen und entsprechend mit $\frac{k\cdot|\theta-\theta_{k-1}|}{2\pi}$ bzw. $\frac{k\cdot|\theta-\theta_{k+1}|}{2\pi}$ ineinander verblendet. Wendet man auch hier zusätzlich den Trick des wiederholten, zufällig variierenden Überlagerns an, entstehen nicht sichtbare Übergänge. Um die korrekte Intensität des Pixels abzubilden, wird bei den zuvor beschriebenen Texturzugriffen, einfach aus der als 3D-Textur vorliegenden TAM die entsprechende Ebene gewählt. Die Intensität kann dabei durch beliebige Faktoren wie Beleuchtung, vorherige Texturierung oder Schattenwurf beeinflusst werden.  \prettyref{fig:olaf_final} zeigt alle diese Einflüsse in einer gerenderten Bleistiftzeichnung.
+
+Durch den Benutzer muss lediglich der Offset zur \emph{PDF} manuell angepasst werden, bis eine ihm angenehme Schraffur bzw. Schattierung vorliegt.

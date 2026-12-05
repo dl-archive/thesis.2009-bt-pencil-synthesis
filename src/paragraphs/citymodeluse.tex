@@ -1,0 +1,24 @@
+
+\section{Anwendung auf Stadtmodellen}\label{sec:citymodeluse}
+%
+\begin{figure}[t]
+\centering
+\subfloat[harte Schraffur]{\label{fig:mega_nofocus}\includegraphics[width=0.495\textwidth]{graphics/mega_nofocus.png}}%
+\hfill
+\subfloat[harte Schraffur - Fokus]{\label{fig:mega_focus}\includegraphics[width=0.495\textwidth]{graphics/mega_focus.png}}%
+\vfill
+\subfloat[weiche Schraffur]{\label{fig:mega_nofocus2}\includegraphics[width=0.495\textwidth]{graphics/mega_nofocus2.png}}%
+\hfill
+\subfloat[weiche Schraffur - Fokus]{\label{fig:mega_focus2}\includegraphics[width=0.495\textwidth]{graphics/mega_focus2.png}}%
+%
+\caption{Megacity Bleistiftzeichnungen ohne (a), (c) und mit (b), (d) Tiefenfokussierung.}
+\label{fig:city_focus}
+\end{figure}
+
+In weitläufigen 3D-Stadtmodellen führt eine Schattierung, wie u.a. in \citep{Doe03} begründet, zur enormen Aufwertung der gerenderten Darstellung. Für die Umsetzung konnte dazu auf die \emph{Shadow-Tech\-niques} von OpenSceneGraph zurückgegriffen werden. Weiterhin bringt eine einfache Beleuchtung nach Phong eine Verbesserung mit sich - dabei sollte der spekulare Faktor relativ klein gewählt werden um einer, in der Realität normalerweise eher diffusen Ausleuchtung gerecht zu werden.
+
+Für eine vernünftige Schraffur sind die angesprochenen Verfahren zur Krümmungsapproximation ungenügend, da planare Flächen keine Krümmung aufweisen. \cite{Pie03} schlägt vor, "`einfach"' Werte aus der unmittelbaren Umgebung zu nehmen - was sich als sehr schwer erweist, wenn auch die Umgebung ungekrümmt ist. \cite{Kim08} schlagen hingegen vor, die Richtung der Koordinaten-Achse mit dem kleinsten Winkel zur jeweiligen Fläche zu wählen und erzielt damit gute Ergebnisse.
+
+Durch die begrenzte Auflösung der bildbasierten Ansätze kommt es - vor allem mit zunehmender Tiefe - schnell zu starken Aliasing-Artefakten. Diesem Problem kann man durch eine Fokussierung, z.B. mithilfe des Tiefen-Buffers, auf nahe liegende (bezüglich der Sichtebene) Stadtteile entgegenwirken (\prettyref{fig:city_focus}). Die Generierung von Bleistiftzeichnungen von Stadtmodellen ist folglich mit den in dieser Arbeit vorgestellten Techniken nicht oder nur eingeschränkt sinnvoll, sofern man nur einzelne Gebäude oder kleinere Gebäudegruppen visualisiert.
+
+Für ein stilkonformes Rendering von Bäumen sei noch auf \citep{Deu00} verwiesen.
